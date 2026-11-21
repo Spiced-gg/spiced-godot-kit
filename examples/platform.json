@@ -1,0 +1,8 @@
+{
+  "engine": "godot",
+  "name": "Spiced Kit Example",
+  "config": {
+    "points_per_heat": 10,
+    "max_heat": 5
+  }
+}

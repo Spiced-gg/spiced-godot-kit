@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!--
+  Spiced Godot web shell (spiced-godot-kit). A custom HTML shell for Godot 4 web exports.
+  Copyright (c) 2026 Kinetic Flux, LLC. MIT License.
+  Derived from Godot Engine's web shell (MIT, Copyright (c) 2014-present Godot Engine contributors).
+
+  Godot's stock web shell starts the engine from an inline <script> block. Hosts with a
+  strict Content Security Policy (no 'unsafe-inline' for scripts) never run that block:
+  spiced.gg refuses the upload, and other strict hosts give you a black screen with one
+  CSP error in the console.
+
+  So nothing executable is inline here. The exporter writes the engine configuration into
+  a JSON data block, which is data rather than script, and all boot code lives in boot.js.
+
+  Use it: Project > Export > Web > HTML > Custom HTML Shell = res://shell/index.html
+  Keep boot.js next to this file. Godot's export does not copy it: enable the kit's
+  Spiced Web Shell plugin (addons/spiced_shell), or copy boot.js into the export folder.
+
+  The exporter replaces its own placeholders in this file, including inside comments,
+  so they are not spelled out here.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>$GODOT_PROJECT_NAME</title>
+	<style>
+		html, body { margin: 0; height: 100%; background: #0a0b14; overflow: hidden; }
+		body { display: grid; place-items: center; font-family: system-ui, sans-serif; color: #f5f6fa; }
+		canvas { display: block; touch-action: none; outline: none; }
+		#status { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; }
+		#status p { font-size: 13px; letter-spacing: 0.09em; text-transform: uppercase; opacity: 0.7; }
+	</style>
+	$GODOT_HEAD_INCLUDE
+</head>
+<body>
+	<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+	<noscript>Your browser does not support JavaScript.</noscript>
+	<div id="status"><p id="status-notice">Loading</p></div>
+
+	<script type="application/json" id="godot-config">$GODOT_CONFIG</script>
+	<script type="application/json" id="godot-threads">$GODOT_THREADS_ENABLED</script>
+	<script src="$GODOT_URL"></script>
+	<script src="boot.js"></script>
+</body>
+</html>

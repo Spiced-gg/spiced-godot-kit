@@ -1,0 +1,6 @@
+{
+  "maxScore": 25000,
+  "rules": [
+    { "action": "pepper.collect", "maxCount": 500, "minIntervalMs": 80 }
+  ]
+}

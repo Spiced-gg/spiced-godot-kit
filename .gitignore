@@ -1,0 +1,12 @@
+# Godot
+.godot/
+# Exports and packed builds
+build/
+*.zip
+# OS
+.DS_Store
+Thumbs.db
+# Secrets
+.env*
+*.pem
+*.key
