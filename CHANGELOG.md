@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-07)
+
+- Mock SDK: adds consumeItem, getAchievements and unlockAchievement, which
+  spiced.gg added after 0.1.0. Achievements unlock locally on first call;
+  consumeItem rejects because the mock holds no items.
+
 ## 0.1.0 (2026-11-21)
 
 First release. Tested on Godot 4.7.2 stable and 4.8-dev7 (Compatibility renderer,

@@ -8,7 +8,8 @@
  * will on the platform.
  *
  * It follows the documented shapes (spiced.gg/developers/docs, SDK section) and a
- * few documented rules: signed-out calls reject, scores must be whole numbers,
+ * few documented rules: signed-out calls reject (except unlockAchievement, which
+ * resolves { unlocked: false }), scores must be whole numbers,
  * saves are limited to 256 KB, reportEvent names are lowercase dotted form and its
  * log rides along with the next submitScore. Errors carry the same `status` and
  * `code` the real SDK sets. The mock raises no_session, save_too_large,
@@ -17,6 +18,15 @@
  * (rate limits, log caps of 2,000 entries and 64 KB, the Verified replay and max
  * score, hidden short sessions, moderation) is the platform's job and is not
  * imitated here.
+ *
+ * Achievements and consumables (added in 0.1.1):
+ *   unlockAchievement(key)  The mock has no approved achievement list, so any key
+ *                           unlocks locally on its first call and is kept in
+ *                           localStorage. Later calls resolve unlocked: false.
+ *   getAchievements()       Lists the achievements unlocked that way.
+ *   consumeItem(itemId)     Always rejects with request_failed: the mock holds no
+ *                           items (getItems is always empty), so there is never a
+ *                           unit to use up.
  *
  * Query flags on the page URL:
  *   ?guest=1          play signed out
@@ -134,6 +144,34 @@
 		},
 		getItems: function () { return needSession().then(function () { return { items: [] }; }); },
 		purchaseItem: function () { log('purchaseItem is not mocked'); return Promise.resolve(); },
+		consumeItem: function (itemId) {
+			log('consumeItem', itemId);
+			return needSession().then(function () {
+				// getItems is always empty here, so the player never holds a unit. The docs
+				// give no HTTP status for this case; 0 is the mock's guess.
+				throw withCode(new Error('mock: the player has no ' + itemId + ' to consume'), 0, 'request_failed');
+			});
+		},
+		getAchievements: function () {
+			return needSession().then(function () {
+				var earned = get('achievements', {});
+				return { achievements: Object.keys(earned).map(function (k) { return Object.assign({}, earned[k]); }) };
+			});
+		},
+		unlockAchievement: function (key) {
+			// The real SDK never rejects this call, so neither does the mock.
+			if (!signedIn) { log('unlockAchievement', key, 'signed out, nothing unlocked'); return Promise.resolve({ unlocked: false }); }
+			if (typeof key !== 'string' || key === '') { log('unlockAchievement: bad key, nothing unlocked:', key); return Promise.resolve({ unlocked: false }); }
+			var earned = get('achievements', {});
+			if (Object.prototype.hasOwnProperty.call(earned, key)) {
+				return Promise.resolve({ unlocked: false, achievement: Object.assign({}, earned[key]) });
+			}
+			var achievement = { key: key, name: key, description: '', hidden: false, earned: true, earnedAt: new Date().toISOString() };
+			earned[key] = achievement;
+			put('achievements', earned);
+			log('unlockAchievement', key, 'unlocked');
+			return Promise.resolve({ unlocked: true, achievement: Object.assign({}, achievement) });
+		},
 		onItemsChanged: function () { return function () {}; },
 		signalReady: function () { log('signalReady'); },
 		openExternal: function (url) { log('openExternal', url); },

@@ -110,7 +110,9 @@ static func _truthy(v) -> bool:
 Things the example handles that are easy to miss:
 
 - Signed-out players can play, but `load`, `save`, `getUser`, `submitScore`,
-  `getScores`, `getItems` and `getIdentityToken` reject with `code: 'no_session'`.
+  `getScores`, `getItems`, `getAchievements` and `getIdentityToken` reject with
+  `code: 'no_session'`. `unlockAchievement` never rejects; signed out it resolves
+  `{ unlocked: false }`.
   Always keep a local save too.
 - Rejections carry `status` and `code` (`no_session`, `save_too_large`,
   `request_failed`, `rate_limited`, `network`, `config_unavailable`). Branch on
