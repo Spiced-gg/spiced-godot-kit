@@ -1,0 +1,50 @@
+{
+  "name": "@spiced-gg/dev-tools",
+  "version": "0.1.0",
+  "description": "Local tools for building games for spiced.gg.",
+  "license": "MIT",
+  "author": "Kinetic Flux, LLC",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "spiced-dev-tools": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "mock/mock-sdk.js",
+    "generated/*.json",
+    "generated/SOURCE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "prepublishOnly": "tsc -b"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Spiced-gg/spiced-dev-tools.git",
+    "directory": "packages/dev-tools"
+  },
+  "homepage": "https://github.com/Spiced-gg/spiced-dev-tools/tree/main/packages/dev-tools#readme",
+  "bugs": {
+    "url": "https://github.com/Spiced-gg/spiced-dev-tools/issues"
+  },
+  "keywords": [
+    "spiced",
+    "spiced.gg",
+    "games",
+    "html5",
+    "preflight"
+  ]
+}

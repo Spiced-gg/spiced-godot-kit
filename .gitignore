@@ -10,3 +10,6 @@ Thumbs.db
 .env*
 *.pem
 *.key
+# CI and release output
+.ci-local/
+/dist/

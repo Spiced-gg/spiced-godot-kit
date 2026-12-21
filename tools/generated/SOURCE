@@ -1,0 +1,5 @@
+repo https://github.com/Spiced-gg/spiced-skills
+ref v2026-12-12-0751
+commit 7e2e347c1033a9fec21d433f9b5591388d6765c5
+rule latest tag
+files skills/spiced-gg/SKILL.md skills/spiced-gg/references/*.md

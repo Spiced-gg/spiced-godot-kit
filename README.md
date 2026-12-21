@@ -13,8 +13,9 @@ the included mock.
 | Web export preset | `godot/export_presets.cfg` | Threads off, custom shell on. |
 | `JsAwait` | `godot/spiced/js_await.gd` | `await` a JavaScript Promise in GDScript, without the callback that silently never fires. |
 | Example project | `godot/` | Saves (local + cloud), leaderboard, remote config, events, anti-cheat logging, guest play. With a self-test. |
-| Local test server | `tools/serve.py` | Serves your export with spiced.gg's security headers and a mock SDK, and warns about common upload problems. |
-| Packer | `tools/pack.py` | Zips an export with `index.html` at the root, plus `platform.json`. |
+| Local test server | `tools/` (`serve`) | Serves your export with spiced.gg's security headers and a mock SDK. |
+| Build checker | `tools/` (`preflight`) | Checks an export folder or zip against the public spiced.gg upload rules that can be checked locally. |
+| Packer | `tools/` (`pack`) | Zips an export with `index.html` at the root, plus `platform.json`, after a passing preflight. |
 | Examples | `examples/` | `platform.json` with remote-config keys, an anti-cheat manifest. |
 | Templates | `templates/` | Scope card, playtest notes, five-beat gameplay short. |
 
@@ -28,7 +29,9 @@ stock Godot shell works and this shell is optional.
 - Godot 4.7 or later, with the Web export templates installed. Tested on Godot 4.7.2
   stable and 4.8-dev7 (Compatibility renderer, single-threaded web export). The
   example project targets 4.7; 4.8 upgrades it on open.
-- Python 3.8 or later for the tools (standard library only).
+- Node 22 or later for the tools. Nothing to install: `tools/` is a pinned copy of
+  [`@spiced-gg/dev-tools`](https://www.npmjs.com/package/@spiced-gg/dev-tools)
+  0.1.0, recorded in `tools/PIN.json`, and runs with Node alone.
 - Tested in Chromium only. Firefox and Safari are untested.
 
 ## Quick start: use the shell in your own project
@@ -63,7 +66,9 @@ Run these from the repo root:
 mkdir -p build
 godot --path godot --headless --import    # a fresh clone has no class cache yet
 godot --path godot --headless --export-release "Web" ../build/index.html   # path is relative to godot/
-python3 tools/serve.py build
+ls build/boot.js                          # the shell plugin copies it; no boot.js, no game
+node tools/dist/cli.js preflight build    # 0 errors, 0 warnings before you upload
+node tools/dist/cli.js serve build
 # open http://127.0.0.1:8060/?selftest=1 and watch the browser console
 # (the self-test only runs against this mock SDK, never on spiced.gg)
 ```
@@ -72,7 +77,8 @@ Flags for the local server's mock SDK: `?guest=1` plays signed out,
 `?config=` plus URL-encoded JSON pretends a remote config is published. Run with
 `--no-mock` to see how the game behaves on a host without the SDK. Use
 `--export-debug` while developing: release builds don't print GDScript errors.
-`serve.py` binds to 127.0.0.1 by default and is IPv4 only.
+`serve` binds to 127.0.0.1, port 8060, by default (`--host`, `--port`) and warns
+when the host is not a loopback address.
 
 **In CI:** Godot's headless import and export exit 0 even when a script fails to
 parse, so search the output for `SCRIPT ERROR` and `Parse Error` rather than trust
@@ -141,12 +147,16 @@ The full API is in the [spiced.gg developer docs](https://spiced.gg/developers/d
 ## Uploading
 
 ```sh
-python3 tools/pack.py build --manifest examples/platform.json -o my-game.zip
+node tools/dist/cli.js pack build --manifest examples/platform.json -o my-game.zip
 ```
 
-The local server is a test harness, not the platform: a build that works locally can
-still be refused at upload for rules it doesn't check (file types, sizes, paths that
-differ only by case). The docs list them all.
+`pack` runs `preflight` first and writes no zip if spiced.gg would refuse the build.
+Files spiced.gg would leave out are not packed, and each is named. `preflight` does
+not check that `boot.js` is in the export, so check that yourself (see above).
+A zip that passes is still not an upload: only spiced.gg decides what it accepts.
+
+`tools/` is a byte copy of the published package, and CI fails if it differs
+(`node scripts/pin-check.mjs`). Don't edit it; take a newer kit release instead.
 
 ## Licences
 

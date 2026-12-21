@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+**Breaking: the tools need Node 22 or later instead of Python.** `tools/serve.py`,
+`tools/pack.py` and `tools/mock-sdk.js` are gone. `tools/` now carries
+`@spiced-gg/dev-tools` 0.1.0, a byte copy of the published npm package recorded in
+`tools/PIN.json`, and runs with Node alone (nothing to install). Commands change:
+
+| 0.1.x | 0.2.0 |
+| --- | --- |
+| `python3 tools/serve.py build` | `node tools/dist/cli.js serve build` |
+| `python3 tools/pack.py build --manifest examples/platform.json -o my-game.zip` | `node tools/dist/cli.js pack build --manifest examples/platform.json -o my-game.zip` |
+| (warnings printed by `serve.py` at start) | `node tools/dist/cli.js preflight build` |
+
+- `preflight` checks the full set of public spiced.gg upload rules that can be
+  checked locally (file types, sizes and counts, paths, the HTML rules,
+  `platform.json`), where `serve.py` checked only the `<head>`, inline scripts,
+  `on*` attributes and `boot.js`.
+- `pack` runs `preflight` first and writes no zip when spiced.gg would refuse the
+  build (`--force` overrides). It leaves out files spiced.gg would not serve, by
+  the published extension list, where `pack.py` left out dotfiles, `.map`,
+  `.import`, `.uid` and `.zip` files.
+- `serve` no longer prints upload warnings when it starts; run `preflight`.
+- Neither `preflight` nor `pack` checks that `boot.js` is in the export, as
+  `serve.py` and `pack.py` did. The README's quick start checks for it.
+- CI: `scripts/pin-check.mjs` fails when `tools/` differs from the published
+  package by a byte.
+
+Mock SDK behaviour that differs from 0.1.1:
+
+- `save('')`, or a save that serialises to nothing, now rejects with
+  `request_failed`, status 400 (the docs say an empty save is refused). 0.1.1
+  stored it.
+- `purchaseItem` logs the item and currency it was called with. It still
+  resolves and starts no purchase.
+
+Everything else is unchanged, including every rejection code and status the
+example relies on: the example's `?selftest=1` gives the same 9 results on 0.1.1's
+mock and on this one, signed in and as a guest.
+
 ## 0.1.1 (2026-12-07)
 
 - Mock SDK: adds consumeItem, getAchievements and unlockAchievement, which

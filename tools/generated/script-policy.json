@@ -1,0 +1,16 @@
+{
+  "source": "skills/spiced-gg/SKILL.md",
+  "section": "Every script must be a FILE in the build",
+  "policy": "script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:",
+  "directives": [
+    {
+      "name": "script-src",
+      "sources": [
+        "'self'",
+        "'unsafe-eval'",
+        "'wasm-unsafe-eval'",
+        "blob:"
+      ]
+    }
+  ]
+}

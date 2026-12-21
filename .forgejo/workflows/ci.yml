@@ -1,0 +1,46 @@
+# CI for spiced-godot-kit (SK-301): every push and pull request.
+#
+# One gate: the pin check (KIT-ADR-005). It needs nothing but Node: it
+# downloads @spiced-gg/dev-tools at the version tools/PIN.json records, checks
+# the tarball's integrity and sha256 against PIN, and diffs every file against
+# tools/. A one-byte change anywhere in tools/ fails it.
+#
+# The Godot example is not exported here: the runners have no Godot editor,
+# so the real export, preflight and selftest run on a Mac (SK-302, SK-395).
+#
+# Every gate runs through scripts/ci_evidence.py (a byte copy of squire's; do
+# not edit it here), which posts this run's gate output to its own
+# ci-evidence issue.
+#
+# RUNNER: `docker` (Forgejo runners), in the official Playwright image (Node
+# and python3 baked in), the same image the other kits' CI uses.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: docker
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Environment
+        run: echo "node $(node --version) / npm $(npm --version) / $(python3 --version)"
+
+      - name: Pin check (tools/ equals the published dev-tools tarball)
+        id: pin
+        if: always()
+        run: python3 scripts/ci_evidence.py run pin-check -- node scripts/pin-check.mjs
+
+      - name: CI evidence - post gate output (keep this step last)
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_evidence.py post --own-issue --workflow .forgejo/workflows/ci.yml

@@ -1,0 +1,209 @@
+{
+  "source": "skills/spiced-gg/references/sdk.md",
+  "section": "The SDK",
+  "sdkVersion": 1,
+  "members": [
+    {
+      "name": "version",
+      "kind": "property",
+      "signature": "version",
+      "params": [],
+      "description": "The SDK version number, currently 1."
+    },
+    {
+      "name": "ready",
+      "kind": "method",
+      "signature": "ready()",
+      "params": [],
+      "description": "Promise resolving to `true` once the handshake settles, signed in or not. Every call that talks to the platform waits for the handshake itself, so awaiting `ready()` first is optional."
+    },
+    {
+      "name": "isSignedIn",
+      "kind": "method",
+      "signature": "isSignedIn()",
+      "params": [],
+      "description": "Promise resolving to `true` when a signed-in player is behind the session."
+    },
+    {
+      "name": "getUser",
+      "kind": "method",
+      "signature": "getUser()",
+      "params": [],
+      "description": "Promise for `{ id, displayName, avatarUrl? }`. Rejects when the player is signed out."
+    },
+    {
+      "name": "track",
+      "kind": "method",
+      "signature": "track(name, attributes)",
+      "params": [
+        {
+          "name": "name",
+          "optional": false
+        },
+        {
+          "name": "attributes",
+          "optional": false
+        }
+      ],
+      "description": "Records a play event. Fire-and-forget; resolves either way."
+    },
+    {
+      "name": "load",
+      "kind": "method",
+      "signature": "load()",
+      "params": [],
+      "description": "Promise for this player's save for this game as a string, or `null`. Returned exactly as stored, never parsed, so JSON you saved comes back as text; parsing is the game's job."
+    },
+    {
+      "name": "save",
+      "kind": "method",
+      "signature": "save(data)",
+      "params": [
+        {
+          "name": "data",
+          "optional": false
+        }
+      ],
+      "description": "Stores the save, up to 256 KB: a string, or any JSON-serialisable value, which is stored as its JSON text. An empty save is refused. Last write wins. Promise for `{ version }`, which increases on every write. At most 120 writes per session per hour; more fail with HTTP 429."
+    },
+    {
+      "name": "getIdentityToken",
+      "kind": "method",
+      "signature": "getIdentityToken()",
+      "params": [],
+      "description": "Promise for a short-lived signed JWT naming this player to the game's own backend. See \"Your own backend\"."
+    },
+    {
+      "name": "reportEvent",
+      "kind": "method",
+      "signature": "reportEvent(action, value?)",
+      "params": [
+        {
+          "name": "action",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "optional": true
+        }
+      ],
+      "description": "Records one action locally for the Verified replay check. Sent with the next `submitScore`."
+    },
+    {
+      "name": "submitScore",
+      "kind": "method",
+      "signature": "submitScore(score)",
+      "params": [
+        {
+          "name": "score",
+          "optional": false
+        }
+      ],
+      "description": "Submits a whole-number score, plus any actions recorded since the last submission. Promise for `{ accepted, score, submittedAt }`; the platform never reports what it made of the submission beyond taking it."
+    },
+    {
+      "name": "getScores",
+      "kind": "method",
+      "signature": "getScores(options?)",
+      "params": [
+        {
+          "name": "options",
+          "optional": true
+        }
+      ],
+      "description": "Promise for `{ entries }`, the top of the leaderboard, highest first, one row per player as `{ rank, score, playerId, verified, submittedAt }`, with game-scoped player ids. `{ period: 'daily' }` narrows it to the current UTC day; omitted or `'all'` is the all-time board."
+    },
+    {
+      "name": "getConfig",
+      "kind": "method",
+      "signature": "getConfig()",
+      "params": [],
+      "description": "Promise for this game's remote config as `{ version, config }`. `{}` and version `0` when unset; the defaults in `platform.json` are never returned. A change takes up to a minute to reach new sessions."
+    },
+    {
+      "name": "getItems",
+      "kind": "method",
+      "signature": "getItems()",
+      "params": [],
+      "description": "Promise for `{ items }` -- this game's in-game items, each with its `id` (the item ID you chose), `type` (`'permanent'` or `'consumable'`), `owned` for the current player, `quantity` on a consumable (units left; `owned` is `quantity > 0`), and `purchasable`. Only approved items on a published listing are purchasable, so your own drafts are absent. An item the player owns or holds stays listed while it is off sale, with `purchasable: false`; sell only rows with `purchasable: true`."
+    },
+    {
+      "name": "purchaseItem",
+      "kind": "method",
+      "signature": "purchaseItem(itemId, currency?)",
+      "params": [
+        {
+          "name": "itemId",
+          "optional": false
+        },
+        {
+          "name": "currency",
+          "optional": true
+        }
+      ],
+      "description": "Asks the platform to sell the player an item. `currency` is 'cash' (default) or 'spice'. The platform shows the price and asks the player; a game cannot complete a purchase itself. Promise resolving once the request is handed over, not when it finishes. **A cash purchase leaves the page for Stripe**: the game is unloaded, starts from scratch when the player returns, and `onItemsChanged` does not fire. Save before calling it and read `getItems()` at startup."
+    },
+    {
+      "name": "onItemsChanged",
+      "kind": "method",
+      "signature": "onItemsChanged(fn)",
+      "params": [
+        {
+          "name": "fn",
+          "optional": false
+        }
+      ],
+      "description": "Registers a callback for \"the player's items may have changed\", after a Spice purchase. Carries no detail: call `getItems()` again when it fires. Returns an unsubscribe function."
+    },
+    {
+      "name": "consumeItem",
+      "kind": "method",
+      "signature": "consumeItem(itemId)",
+      "params": [
+        {
+          "name": "itemId",
+          "optional": false
+        }
+      ],
+      "description": "Uses up one unit of a consumable item. Promise for `{ quantity }`, the units left. Rejects if the player has none, or if the item is permanent. Grant the benefit, then consume."
+    },
+    {
+      "name": "getAchievements",
+      "kind": "method",
+      "signature": "getAchievements()",
+      "params": [],
+      "description": "Promise for `{ achievements }`, each `{ key, name, description, hidden, earned, earnedAt? }` for the current player. Approved achievements only, so your own drafts are absent."
+    },
+    {
+      "name": "unlockAchievement",
+      "kind": "method",
+      "signature": "unlockAchievement(key)",
+      "params": [
+        {
+          "name": "key",
+          "optional": false
+        }
+      ],
+      "description": "Unlocks one of your approved achievements for this player. Safe to call every time the moment happens: only the first call unlocks it. Promise for `{ unlocked, achievement? }`, where `unlocked` is true only that first time. Never rejects. The platform shows the player its own unlock notice."
+    },
+    {
+      "name": "signalReady",
+      "kind": "method",
+      "signature": "signalReady()",
+      "params": [],
+      "description": "Tells the shell the game finished loading so it can drop its spinner. Cosmetic, safe to never call."
+    },
+    {
+      "name": "openExternal",
+      "kind": "method",
+      "signature": "openExternal(url)",
+      "params": [
+        {
+          "name": "url",
+          "optional": false
+        }
+      ],
+      "description": "Asks the shell to open an external link; the iframe has no popup permission of its own."
+    }
+  ]
+}

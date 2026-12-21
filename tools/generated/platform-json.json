@@ -1,0 +1,51 @@
+{
+  "source": "skills/spiced-gg/references/remote-config-and-manifest.md",
+  "section": "platform.json (optional)",
+  "maxBytes": 16384,
+  "zeroBytesRejected": true,
+  "keys": [
+    {
+      "key": "engine",
+      "type": "string",
+      "maxLength": 40,
+      "meaning": "The engine you built with, up to 40 characters. A longer value rejects the build. Compared with the engine on the listing; a mismatch is shown to moderators."
+    },
+    {
+      "key": "name",
+      "type": "string",
+      "maxLength": 200,
+      "meaning": "A display name you would prefer, up to 200 characters. Validated but not used: players see the listing title."
+    },
+    {
+      "key": "min_width",
+      "type": "integer",
+      "min": 1,
+      "max": 7680,
+      "meaning": "Smallest viewport width your game plays well at, in pixels. Whole number from 1 to 7680. Shown to moderators and on the store page; never enforced against a player's viewport."
+    },
+    {
+      "key": "min_height",
+      "type": "integer",
+      "min": 1,
+      "max": 4320,
+      "meaning": "Smallest viewport height your game plays well at, in pixels. Whole number from 1 to 4320. A display hint, same as above."
+    },
+    {
+      "key": "requires_cross_origin_isolation",
+      "type": "boolean",
+      "meaning": "`true` if your build needs `SharedArrayBuffer` (threaded Godot and Unity web exports). Validated but not used: the play page sends the isolation headers to every game. Safari and every iPhone and iPad browser (all of them run on Safari's engine) do not honour them (no `credentialless` embedder policy), so a build that needs `SharedArrayBuffer` does not run there; a single-threaded export, which is Godot's default, runs everywhere."
+    },
+    {
+      "key": "config",
+      "type": "object",
+      "maxEntries": 64,
+      "keyMinLength": 1,
+      "keyMaxLength": 64,
+      "meaning": "The settings `getConfig()` may return, each with a default value that fills the Remote Config editor. `getConfig()` never returns these defaults, so the game keeps its own. Up to 64 settings, with names of 1 to 64 characters. A live config is a JSON object of at most 64 KB. **Required to use remote config at all**: a remote config can only set keys declared here, and a build that declares none cannot be configured. Declaring a setting is what puts it in front of a moderator, so what you can change after approval is fixed by the build that was approved."
+    }
+  ],
+  "retiredKeys": [
+    "connect",
+    "entry"
+  ]
+}

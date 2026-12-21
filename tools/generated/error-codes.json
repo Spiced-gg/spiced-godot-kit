@@ -1,0 +1,42 @@
+{
+  "source": "skills/spiced-gg/references/sdk.md",
+  "section": "Errors",
+  "codes": [
+    {
+      "code": "rate_limited",
+      "status": 429,
+      "statusNote": null,
+      "when": "Too many calls; try again later."
+    },
+    {
+      "code": "request_failed",
+      "status": null,
+      "statusNote": "the HTTP status",
+      "when": "The platform refused the call, such as 403 for a score from the developer's own account."
+    },
+    {
+      "code": "network",
+      "status": 0,
+      "statusNote": null,
+      "when": "The request could not be completed."
+    },
+    {
+      "code": "no_session",
+      "status": 0,
+      "statusNote": null,
+      "when": "Nobody is signed in."
+    },
+    {
+      "code": "save_too_large",
+      "status": 0,
+      "statusNote": null,
+      "when": "A save over 256 KB, refused before it is sent."
+    },
+    {
+      "code": "config_unavailable",
+      "status": 0,
+      "statusNote": null,
+      "when": "A signed-out `getConfig()` got no answer."
+    }
+  ]
+}

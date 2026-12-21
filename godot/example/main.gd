@@ -6,11 +6,11 @@ extends Control
 ## "End run" submits the score. Works three ways:
 ##   - in the editor or a desktop build: offline, local save only
 ##   - in a browser with no SDK (itch.io, your own server): local save only
-##   - on spiced.gg, or tools/serve.py's mock: cloud save, leaderboard, config, events
+##   - on spiced.gg, or the kit's serve mock: cloud save, leaderboard, config, events
 ##
 ## Open the page with ?selftest=1 and it runs every call once and prints
 ## "SELFTEST PASS ..." lines to the browser console. It only runs against the mock
-## SDK from tools/serve.py, because it writes a test save and submits scores.
+## SDK from the kit's serve (tools/), because it writes a test save and submits scores.
 
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 1
@@ -55,7 +55,7 @@ func _ready() -> void:
 		if _truthy(spiced.mock):
 			await _selftest()
 		else:
-			print("[kit] ?selftest=1 ignored: the self-test only runs against tools/serve.py's mock SDK")
+			print("[kit] ?selftest=1 ignored: the self-test only runs against the kit's serve mock SDK")
 
 
 func _connect_spiced() -> void:

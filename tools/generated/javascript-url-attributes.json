@@ -1,0 +1,40 @@
+{
+  "source": "skills/spiced-gg/SKILL.md",
+  "section": "Every script must be a FILE in the build",
+  "rows": [
+    {
+      "attribute": "href",
+      "elements": "*"
+    },
+    {
+      "attribute": "xlink:href",
+      "elements": "*"
+    },
+    {
+      "attribute": "action",
+      "elements": "*"
+    },
+    {
+      "attribute": "formaction",
+      "elements": "*"
+    },
+    {
+      "attribute": "src",
+      "elements": [
+        "iframe",
+        "frame",
+        "embed",
+        "object"
+      ]
+    },
+    {
+      "attribute": "data",
+      "elements": [
+        "iframe",
+        "frame",
+        "embed",
+        "object"
+      ]
+    }
+  ]
+}
