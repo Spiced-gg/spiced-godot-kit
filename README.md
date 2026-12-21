@@ -32,7 +32,8 @@ stock Godot shell works and this shell is optional.
 - Node 22 or later for the tools. Nothing to install: `tools/` is a pinned copy of
   [`@spiced-gg/dev-tools`](https://www.npmjs.com/package/@spiced-gg/dev-tools)
   0.1.0, recorded in `tools/PIN.json`, and runs with Node alone.
-- Tested in Chromium only. Firefox and Safari are untested.
+- Tested in Chromium and in Safari 27.3 on macOS (2026-12-21): the example's
+  self-test passes 20 of 20, signed in and as a guest, with 0 console errors.
 
 ## Quick start: use the shell in your own project
 

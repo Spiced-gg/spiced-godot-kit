@@ -48,6 +48,11 @@ Example and testing:
 - Tested on Godot 4.8 stable as well as 4.7.2: both exports pass `preflight` with
   0 errors and 0 warnings, and the self-test passes 20 of 20 in headless
   Chromium, signed in and as a guest, with 0 console errors.
+- The self-test also puts its results on the page as JSON in
+  `<pre id="selftest-report" data-done>`, the format the JS kits use, so one
+  browser runner reads every kit. The `SELFTEST` console lines are unchanged.
+- Tested in Safari 27.3 on macOS (2026-12-21): 20 of 20, signed in and as a guest,
+  with 0 console errors.
 
 ## 0.1.1 (2026-12-07)
 

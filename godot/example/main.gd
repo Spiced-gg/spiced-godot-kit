@@ -9,7 +9,8 @@ extends Control
 ##   - on spiced.gg, or the kit's serve mock: cloud save, leaderboard, config, events
 ##
 ## Open the page with ?selftest=1 and it runs every call once and prints
-## "SELFTEST PASS ..." lines to the browser console. It only runs against the mock
+## "SELFTEST PASS ..." lines to the browser console, then puts the same results on
+## the page as JSON in <pre id="selftest-report" data-done>. It only runs against the mock
 ## SDK from the kit's serve (tools/), because it writes a test save and submits scores.
 
 const SAVE_PATH := "user://save.json"
@@ -56,6 +57,7 @@ func _ready() -> void:
 			await _selftest()
 		else:
 			print("[kit] ?selftest=1 ignored: the self-test only runs against the kit's serve mock SDK")
+			_write_report({"error": "selftest runs against the dev-tools mock only, and the real spiced.gg SDK is present"})
 
 
 func _connect_spiced() -> void:
@@ -212,6 +214,7 @@ const PUBLISHED_CODES := ["rate_limited", "request_failed", "network", "no_sessi
 
 var _st_passed := 0
 var _st_total := 0
+var _st_members: Array[Dictionary] = []  # one {member, ok, note} per check, for the report
 var _st_items_cb: JavaScriptObject  # onItemsChanged's callback must outlive the call
 
 
@@ -219,7 +222,22 @@ func _check(member: String, ok: bool, detail := "") -> void:
 	_st_total += 1
 	if ok:
 		_st_passed += 1
+	_st_members.append({"member": member, "ok": ok, "note": detail})
 	print("SELFTEST %s %s %s" % ["PASS" if ok else "FAIL", member, detail])
+
+
+## Puts the report on the page as <pre id="selftest-report" data-done hidden>,
+## the same JSON the JS kits' selftest writes, so a browser runner (the Safari
+## gate) reads one format for every kit. Built with DOM calls, not eval, so a
+## note with quotes in it can't break the page.
+static func _write_report(report: Dictionary) -> void:
+	var document := JavaScriptBridge.get_interface("document")
+	var pre: JavaScriptObject = document.createElement("pre")
+	pre.id = "selftest-report"
+	pre.hidden = true
+	pre.textContent = JSON.stringify(report)
+	pre.setAttribute("data-done", "")
+	document.body.appendChild(pre)
 
 
 ## True when a JsAwait result rejected with `code`.
@@ -383,6 +401,7 @@ func _selftest() -> void:
 
 	print("SELFTEST %d of %d passing (%s)" % [_st_passed, _st_total, "guest" if guest else "signed in"])
 	print("SELFTEST DONE")
+	_write_report({"mock": true, "signedIn": signed_in, "sdkVersion": spiced.version, "passed": _st_passed, "total": _st_total, "members": _st_members})
 
 
 # --- UI -------------------------------------------------------------------
