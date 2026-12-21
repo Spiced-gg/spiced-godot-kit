@@ -27,7 +27,7 @@ stock Godot shell works and this shell is optional.
 ## Requirements
 
 - Godot 4.7 or later, with the Web export templates installed. Tested on Godot 4.7.2
-  stable and 4.8-dev7 (Compatibility renderer, single-threaded web export). The
+  stable and 4.8 stable (Compatibility renderer, single-threaded web export). The
   example project targets 4.7; 4.8 upgrades it on open.
 - Node 22 or later for the tools. Nothing to install: `tools/` is a pinned copy of
   [`@spiced-gg/dev-tools`](https://www.npmjs.com/package/@spiced-gg/dev-tools)
@@ -69,8 +69,10 @@ godot --path godot --headless --export-release "Web" ../build/index.html   # pat
 ls build/boot.js                          # the shell plugin copies it; no boot.js, no game
 node tools/dist/cli.js preflight build    # 0 errors, 0 warnings before you upload
 node tools/dist/cli.js serve build
-# open http://127.0.0.1:8060/?selftest=1 and watch the browser console
-# (the self-test only runs against this mock SDK, never on spiced.gg)
+# open http://127.0.0.1:8060/?selftest=1 and watch the browser console:
+# one line per SDK call, then "SELFTEST 20 of 20 passing". Add &guest=1 to
+# check the signed-out answers. The self-test only runs against this mock SDK,
+# never on spiced.gg.
 ```
 
 Flags for the local server's mock SDK: `?guest=1` plays signed out,
@@ -82,7 +84,9 @@ when the host is not a loopback address.
 
 **In CI:** Godot's headless import and export exit 0 even when a script fails to
 parse, so search the output for `SCRIPT ERROR` and `Parse Error` rather than trust
-the exit code.
+the exit code. The other way round, Godot 4.8 stable's first `--import` of a fresh
+clone can crash on exit (signal 11) after the import has finished; run it again and
+it exits 0.
 
 ## Talking to the spiced.gg SDK from GDScript
 

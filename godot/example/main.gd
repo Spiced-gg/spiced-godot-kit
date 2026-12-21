@@ -202,44 +202,186 @@ func _show_board(period: String) -> void:
 
 # --- Self test --------------------------------------------------------------
 
+# One check per public SDK member, in the docs' order: 20 members, the count
+# @spiced-gg/sdk-types declares. Add &guest=1 to run it signed out: each check
+# then expects what the docs' "Signed-out players" list says (no_session
+# rejections, track() doing nothing, unlockAchievement resolving unlocked: false).
+
+## The published error codes (the docs' Errors table).
+const PUBLISHED_CODES := ["rate_limited", "request_failed", "network", "no_session", "save_too_large", "config_unavailable"]
+
+var _st_passed := 0
+var _st_total := 0
+var _st_items_cb: JavaScriptObject  # onItemsChanged's callback must outlive the call
+
+
+func _check(member: String, ok: bool, detail := "") -> void:
+	_st_total += 1
+	if ok:
+		_st_passed += 1
+	print("SELFTEST %s %s %s" % ["PASS" if ok else "FAIL", member, detail])
+
+
+## True when a JsAwait result rejected with `code`.
+static func _rejected_with(r: Array, code: String) -> bool:
+	return not r[0] and r[1]["code"] == code
+
+
+## A JsAwait result as one line for the report.
+static func _why(r: Array) -> String:
+	if r[0]:
+		return "resolved %s" % JSON.stringify(JsAwait.to_variant(r[1]))
+	return "rejected %s (status %d) %s" % [r[1]["code"], r[1]["status"], r[1]["message"]]
+
+
 func _selftest() -> void:
-	var check := func(label: String, ok: bool, detail := "") -> void:
-		print("SELFTEST %s %s %s" % ["PASS" if ok else "FAIL", label, detail])
+	var guest := _query_flag("guest")
+	var stamp := int(Time.get_unix_time_from_system())
+	var r: Array
 
-	var r: Array = await JsAwait.new().run(spiced.ready())
-	check.call("ready", r[0] and _truthy(r[1]))
-	check.call("signed_in", signed_in, str(signed_in))
-	check.call("config_merged", int(config["points_per_heat"]) != 0, JSON.stringify(config))
+	var v = spiced.version
+	_check("version", (v is int or v is float) and int(v) == 1, str(v))
 
-	r = await JsAwait.new().run(spiced.save(JSON.stringify({"v": 1, "best": 42, "saved_at": 1})))
-	check.call("save", r[0], str(JsAwait.to_variant(r[1])) if r[0] else r[1]["message"])
-	r = await JsAwait.new().run(spiced.load())
-	check.call("load_roundtrip", r[0] and str(r[1]).contains("42"), str(r[1]) if r[0] else r[1]["message"])
+	r = await JsAwait.new().run(spiced.ready())
+	_check("ready", r[0] and _truthy(r[1]), _why(r))
 
-	for i in 3:
-		_on_grab()
-	var expected := 0
-	for h in [2, 3, 4]:
-		expected += int(config["points_per_heat"]) * h
-	check.call("score_math", points == expected, "%d == %d" % [points, expected])
-	await _on_end()
-	r = await JsAwait.new().run(spiced.getScores(JsAwait.js_object({"period": "daily"})))
-	var board = JsAwait.to_variant(r[1]) if r[0] else null
-	if not (board is Dictionary):
-		board = {}
-	# The daily board keeps only the player's best of the day, which can beat this run.
-	var found := last_submit_accepted
-	for e in board.get("entries", []):
-		if int(e["score"]) >= expected:
-			found = true
-	check.call("submit_and_board", found, JSON.stringify(board))
+	r = await JsAwait.new().run(spiced.isSignedIn())
+	_check("isSignedIn", r[0] and _truthy(r[1]) == (not guest), "%s, page is %s" % [_why(r), "a guest" if guest else "signed in"])
 
-	r = await JsAwait.new().run(spiced.submitScore(1.5))
-	var err: Dictionary = {} if r[0] else r[1]
-	var rejected: bool = err.get("code") == "request_failed" and err.get("status") == 400
-	check.call("fractional_rejected", rejected, "%s %s %s" % [err.get("code"), err.get("status"), err.get("message")])
 	r = await JsAwait.new().run(spiced.getUser())
-	check.call("get_user", r[0], JSON.stringify(JsAwait.to_variant(r[1])) if r[0] else r[1]["message"])
+	if guest:
+		_check("getUser", _rejected_with(r, "no_session"), _why(r))
+	else:
+		var u = JsAwait.to_variant(r[1]) if r[0] else null
+		_check("getUser", u is Dictionary and u.get("id") is String and u.get("displayName") is String, _why(r))
+
+	r = await JsAwait.new().run(spiced.track("selftest.run", JsAwait.js_object({"signed_in": not guest})))
+	_check("track", r[0], _why(r) + (" (does nothing signed out)" if guest else ""))
+
+	var body := JSON.stringify({"v": SAVE_VERSION, "best": 42, "saved_at": stamp})
+	r = await JsAwait.new().run(spiced.save(body))
+	if guest:
+		_check("save", _rejected_with(r, "no_session"), _why(r))
+	else:
+		var again: Array = await JsAwait.new().run(spiced.save(body))
+		var empty: Array = await JsAwait.new().run(spiced.save(""))
+		var a = JsAwait.to_variant(r[1]) if r[0] else null
+		var b = JsAwait.to_variant(again[1]) if again[0] else null
+		var grew: bool = a is Dictionary and b is Dictionary and float(b.get("version", 0)) > float(a.get("version", 0))
+		_check("save", grew and _rejected_with(empty, "request_failed"),
+			"%s then %s; empty save %s" % [_why(r), _why(again), _why(empty)])
+
+	r = await JsAwait.new().run(spiced.load())
+	if guest:
+		_check("load", _rejected_with(r, "no_session"), _why(r))
+	else:
+		_check("load", r[0] and str(r[1]) == body, _why(r))
+
+	r = await JsAwait.new().run(spiced.getIdentityToken())
+	if guest:
+		_check("getIdentityToken", _rejected_with(r, "no_session"), _why(r))
+	else:
+		var jwt: bool = r[0] and r[1] is String and r[1].split(".").size() == 3
+		_check("getIdentityToken", jwt or (not r[0] and r[1]["code"] in PUBLISHED_CODES), _why(r))
+
+	spiced.reportEvent("example.event", 10)
+	spiced.reportEvent("example.event")
+	_check("reportEvent", true, "logged 2 actions for the next submitScore")
+
+	# Signed in, play one run through the game's own code: three grabs, then End
+	# run, which submits the score. Then a fractional score must be refused.
+	var expected := 0
+	if guest:
+		r = await JsAwait.new().run(spiced.submitScore(120))
+		_check("submitScore", _rejected_with(r, "no_session"), _why(r))
+	else:
+		if not playing:
+			_restart()
+		var h := heat
+		expected = points
+		for i in 3:
+			h = mini(h + 1, int(config["max_heat"]))
+			expected += int(config["points_per_heat"]) * h
+		for i in 3:
+			_on_grab()
+		var scored := points
+		await _on_end()
+		var frac: Array = await JsAwait.new().run(spiced.submitScore(1.5))
+		var frac_ok: bool = _rejected_with(frac, "request_failed") and frac[1]["status"] == 400
+		_check("submitScore", last_submit_accepted and scored == expected and frac_ok,
+			"run scored %d (expected %d), accepted=%s; fractional %s" % [scored, expected, last_submit_accepted, _why(frac)])
+
+	r = await JsAwait.new().run(spiced.getScores())
+	if guest:
+		_check("getScores", _rejected_with(r, "no_session"), _why(r))
+	else:
+		var d: Array = await JsAwait.new().run(spiced.getScores(JsAwait.js_object({"period": "daily"})))
+		var all = JsAwait.to_variant(r[1]) if r[0] else null
+		var day = JsAwait.to_variant(d[1]) if d[0] else null
+		var shaped: bool = all is Dictionary and all.get("entries") is Array and day is Dictionary and day.get("entries") is Array
+		# The daily board keeps the player's best of the day, at least this run.
+		var best_today := 0
+		if shaped:
+			for e in day["entries"]:
+				best_today = maxi(best_today, int(e["score"]))
+		_check("getScores", shaped and best_today >= expected,
+			"all-time %s; daily best %d (run %d)" % [_why(r), best_today, expected])
+
+	r = await JsAwait.new().run(spiced.getConfig())
+	var c = JsAwait.to_variant(r[1]) if r[0] else null
+	var c_ok: bool = c is Dictionary and (c.get("version") is float or c.get("version") is int) and c.get("config") is Dictionary
+	_check("getConfig", c_ok and int(config["points_per_heat"]) != 0, "%s; merged %s" % [_why(r), JSON.stringify(config)])
+
+	r = await JsAwait.new().run(spiced.getItems())
+	if guest:
+		_check("getItems", _rejected_with(r, "no_session"), _why(r))
+	else:
+		var items = JsAwait.to_variant(r[1]) if r[0] else null
+		_check("getItems", items is Dictionary and items.get("items") is Array, _why(r))
+
+	r = await JsAwait.new().run(spiced.purchaseItem("example_item", "spice"))
+	_check("purchaseItem", r[0], _why(r) + " once handed over (the mock starts no purchase)")
+
+	_st_items_cb = JavaScriptBridge.create_callback(func(_args: Array) -> void: pass)
+	var off = spiced.onItemsChanged(_st_items_cb)
+	if off is JavaScriptObject:
+		JavaScriptBridge.get_interface("Reflect").apply(off, null, JavaScriptBridge.create_object("Array"))
+	_check("onItemsChanged", off is JavaScriptObject, "returned an unsubscribe function, called it")
+
+	r = await JsAwait.new().run(spiced.consumeItem("example_item"))
+	if guest:
+		_check("consumeItem", _rejected_with(r, "no_session"), _why(r))
+	else:
+		var left = JsAwait.to_variant(r[1]) if r[0] else null
+		var consumed: bool = left is Dictionary and (left.get("quantity") is float or left.get("quantity") is int)
+		_check("consumeItem", consumed or (not r[0] and r[1]["code"] in PUBLISHED_CODES), _why(r))
+
+	r = await JsAwait.new().run(spiced.getAchievements())
+	if guest:
+		_check("getAchievements", _rejected_with(r, "no_session"), _why(r))
+	else:
+		var earned = JsAwait.to_variant(r[1]) if r[0] else null
+		_check("getAchievements", earned is Dictionary and earned.get("achievements") is Array, _why(r))
+
+	var key := "selftest_%d" % stamp
+	var first: Array = await JsAwait.new().run(spiced.unlockAchievement(key))
+	var second: Array = await JsAwait.new().run(spiced.unlockAchievement(key))
+	var f = JsAwait.to_variant(first[1]) if first[0] else null
+	var g = JsAwait.to_variant(second[1]) if second[0] else null
+	var f_unlocked: bool = f is Dictionary and f.get("unlocked") is bool and f["unlocked"]
+	var g_unlocked: bool = g is Dictionary and g.get("unlocked") is bool and g["unlocked"]
+	if guest:
+		_check("unlockAchievement", f is Dictionary and not f_unlocked, _why(first))
+	else:
+		_check("unlockAchievement", f_unlocked and g is Dictionary and not g_unlocked, "%s then %s" % [_why(first), _why(second)])
+
+	spiced.signalReady()
+	_check("signalReady", true, "called")
+
+	spiced.openExternal("https://spiced.gg")
+	_check("openExternal", true, "called")
+
+	print("SELFTEST %d of %d passing (%s)" % [_st_passed, _st_total, "guest" if guest else "signed in"])
 	print("SELFTEST DONE")
 
 

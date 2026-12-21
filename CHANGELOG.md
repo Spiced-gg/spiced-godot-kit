@@ -36,8 +36,18 @@ Mock SDK behaviour that differs from 0.1.1:
   resolves and starts no purchase.
 
 Everything else is unchanged, including every rejection code and status the
-example relies on: the example's `?selftest=1` gives the same 9 results on 0.1.1's
+example relies on: 0.1.1's 9-check `?selftest=1` gave the same results on 0.1.1's
 mock and on this one, signed in and as a guest.
+
+Example and testing:
+
+- `?selftest=1` now calls all 20 public SDK members, one check each, and ends
+  with `SELFTEST N of 20 passing`. With `&guest=1` each check expects the
+  documented signed-out answer. The run itself still goes through the game's own
+  code (three grabs, then End run submits the score).
+- Tested on Godot 4.8 stable as well as 4.7.2: both exports pass `preflight` with
+  0 errors and 0 warnings, and the self-test passes 20 of 20 in headless
+  Chromium, signed in and as a guest, with 0 console errors.
 
 ## 0.1.1 (2026-12-07)
 
