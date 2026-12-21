@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-20)
 
 **Breaking: the tools need Node 22 or later instead of Python.** `tools/serve.py`,
 `tools/pack.py` and `tools/mock-sdk.js` are gone. `tools/` now carries
